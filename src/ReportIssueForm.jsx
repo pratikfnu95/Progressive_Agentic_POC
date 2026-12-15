@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertCircle, Check, CircleDashed, Mail, Send, Shuffle, Sparkles } from 'lucide-react';
+import { AlertCircle, CircleDashed, Mail, Send, Shuffle, Sparkles } from 'lucide-react';
 
 const agencyNames = ['Horizon Insurance Group', 'Pinecrest Mutual', 'Summit Risk Advisors', 'Liberty Commercial Brokers', 'Evergreen Coverage Partners'];
 const contactNames = ['Jordan Ellis', 'Taylor Morgan', 'Riley Bennett', 'Casey Parker', 'Avery Brooks', 'Morgan Reed'];
@@ -112,12 +112,12 @@ export function ReportIssueForm({ onClose }) {
   }
 
   if (sent) return <div className="report-issue-success" role="status" aria-live="polite">
-    <span className="report-issue-success-icon"><Check size={23} /></span>
-    <span className="report-issue-kicker">OUTLOOK ACCEPTED</span>
-    <h3>Outlook accepted the report email</h3>
+    <span className="report-issue-success-icon is-pending"><Mail size={22} /></span>
+    <span className="report-issue-kicker is-pending">SUBMITTED · DELIVERY UNCONFIRMED</span>
+    <h3>Email submitted to Outlook</h3>
     <p><strong>{sent.subject}</strong></p>
-    <div className="report-issue-delivery"><Mail size={15} /><span>Send request accepted for</span><small>{sent.recipient}</small></div>
-    <p className="report-issue-footnote">Outlook accepted the message for sending. Inbox delivery is not confirmed until it appears in the recipient mailbox.</p>
+    <div className="report-issue-delivery"><Mail size={15} /><span>Sent as {sent.sender || sent.recipient}</span><small>To {sent.recipient}</small></div>
+    <p className="report-issue-footnote">Microsoft Graph accepted the send request. That does not confirm Outlook delivered it; verify that it appears in the recipient mailbox.</p>
     <p className="report-issue-next-step">Open <strong>Agent Workspace</strong> and click <strong>Check inbox now</strong> to continue the email-to-Jira test.</p>
     <button className="dashboard-modal-done" type="button" onClick={onClose}>Done</button>
   </div>;

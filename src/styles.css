@@ -1824,6 +1824,8 @@ button.agent-catalog-card:hover { transform: translateY(-2px); border-color: #aa
 .report-issue-success { display: grid; justify-items: center; gap: 9px; padding: 18px 8px 5px; text-align: center; }
 .report-issue-success-icon { display: grid; width: 48px; height: 48px; place-items: center; border: 1px solid #caead6; border-radius: 15px; background: #eef9f2; color: #239151; box-shadow: 0 0 0 6px #26a65a0c; }
 .report-issue-kicker { color: #23834c; font-size: 8px; font-weight: 750; letter-spacing: .12em; }
+.report-issue-success-icon.is-pending { border-color: #d4e9f2; background: #f2f9fc; color: #1482b5; box-shadow: 0 0 0 6px #1482b50c; }
+.report-issue-kicker.is-pending { color: #16739c; }
 .report-issue-success h3 { margin: 0; color: #21465e; font-size: 17px; }
 .report-issue-success > p { max-width: 530px; margin: 0; color: #6d8392; font-size: 10px; line-height: 1.55; overflow-wrap: anywhere; }
 .report-issue-success > p strong { color: #35566c; }

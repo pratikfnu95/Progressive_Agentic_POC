@@ -307,6 +307,7 @@ def send_outlook_test_email(subject: str, body: str, report_id: str) -> dict[str
             "message": {
                 "subject": clean_subject,
                 "body": {"contentType": "Text", "content": clean_body},
+                "from": {"emailAddress": {"address": recipient}},
                 "toRecipients": [{"emailAddress": {"address": recipient}}],
             },
             "saveToSentItems": True,
@@ -338,6 +339,7 @@ def send_outlook_test_email(subject: str, body: str, report_id: str) -> dict[str
 
         sent_record = {
             "report_id": clean_report_id,
+            "sender": recipient,
             "recipient": recipient,
             "subject": clean_subject,
             "sent_at": utc_now(),
@@ -355,7 +357,7 @@ def send_jira_ticket_notification(ticket_key: str, summary: str, priority: str, 
     if not clean_key or not clean_summary or parsed_jira_url.scheme != "https" or not parsed_jira_url.netloc:
         raise IntegrationCheckError("The Jira ticket details are incomplete; notification was not sent.", code="invalid_ticket_notification")
 
-    recipient = "smartwealthai15@outlook.com"
+    recipient = _outlook_report_recipient()
     subject = f"Jira ticket {clean_key} assigned to you"
     body = (
         "<p>Hi Pratik,</p>"
@@ -368,6 +370,7 @@ def send_jira_ticket_notification(ticket_key: str, summary: str, priority: str, 
         "message": {
             "subject": subject,
             "body": {"contentType": "HTML", "content": body},
+            "from": {"emailAddress": {"address": recipient}},
             "toRecipients": [{"emailAddress": {"address": recipient}}],
         },
         "saveToSentItems": True,
@@ -428,6 +431,7 @@ def send_jira_ticket_notification(ticket_key: str, summary: str, priority: str, 
             raise IntegrationCheckError(f"Could not reach Microsoft Graph ({type(error).__name__}) while sending the Jira notification.", status_code=502, code="network_error") from None
 
     return {
+        "sender": recipient,
         "recipient": recipient,
         "subject": subject,
         # Graph's 202 only means that Exchange accepted the request. The monitor
