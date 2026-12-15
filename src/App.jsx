@@ -1,32 +1,61 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowUp,
   BadgeCheck,
+  Bot,
   CalendarDays,
   ChartNoAxesColumnIncreasing,
   Check,
   ChevronDown,
   CircleAlert,
   CircleDashed,
+  Activity,
   ClipboardList,
+  ClipboardPlus,
   Copy,
   ChevronRight,
   DollarSign,
+  FileCode2,
+  Asterisk,
+  Database,
+  Orbit,
+  Server,
+  Snowflake,
+  Sparkles,
+  Waves,
   Timer,
   History,
   BookOpenText,
   Menu,
   PartyPopper,
-  Sparkles,
+  Paperclip,
+  Plus,
   SquarePen,
+  Square,
   X,
 } from 'lucide-react';
 import { DashboardPage, UserAccountMenu, invalidateIncidentSnapshotCache } from './Dashboards.jsx';
 import { IncidentResolutionGuide } from './IncidentResolutionGuide.jsx';
 import { HowItWorksPage } from './HowItWorksPage.jsx';
+import { IncidentTicketForm } from './IncidentTicketForm.jsx';
+import { ProgressiveSelect } from './ProgressiveSelect.jsx';
+import { AgentCatalog, AgentWorkspace } from './AgentWorkspace.jsx';
 
 const logoPath = import.meta.env.VITE_PROGRESSIVE_LOGO_PATH || '/assets/progressive-fleet-logo.png';
 const sidebarArtworkPath = import.meta.env.VITE_SIDEBAR_ARTWORK_PATH || '/assets/sidebar-illustration.png';
+
+function ConnectorLogo({ name }) {
+  if (name === 'Databricks') return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 8 3.5-8 3.5-8-3.5L12 3Z" /><path d="m4 10 8 3.5 8-3.5M4 13.5 12 17l8-3.5M4 17l8 3.5 8-3.5" /></svg>;
+  if (name === 'Outlook') return <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#0078d4" d="M13 5h15a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H13z" /><path fill="#28a8ea" d="m13 10 9.5 7L30 11v14a2 2 0 0 1-2 2H13z" /><path fill="#0a5e9a" d="M13 5h15a2 2 0 0 1 2 2v4l-8 6-9-6z" /><path fill="#185abd" d="M3 8.5 15 6v20L3 23.5a2 2 0 0 1-1.5-2V10.5a2 2 0 0 1 1.5-2" /><path fill="#fff" d="M7.2 12.2c.7-.9 1.7-1.3 3-1.3s2.3.4 3 1.3c.7.9 1 2.2 1 3.8s-.4 2.9-1.1 3.8c-.8.9-1.8 1.3-3.1 1.3-1.3 0-2.3-.4-3-1.3-.8-.9-1.1-2.2-1.1-3.8 0-1.6.4-2.9 1.3-3.8m1.4 6.1c.4.5.9.8 1.6.8s1.2-.3 1.6-.8.5-1.3.5-2.3-.2-1.8-.6-2.4c-.4-.5-.9-.8-1.6-.8s-1.2.3-1.6.8-.6 1.3-.6 2.4.3 1.8.7 2.3" /></svg>;
+  if (name === 'Teams') return <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#5059c9" d="M20 8.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9" transform="translate(0 7)"/><path fill="#7b83eb" d="M25 11h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-4z"/><path fill="#4b53bc" d="M17 12h11v14H17z"/><path fill="#7b83eb" d="M4 10h15a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V12a2 2 0 0 1 2-2"/><path fill="#fff" d="M5.5 14h12v2.6h-4.3V26h-3.3v-9.4H5.5z"/></svg>;
+  if (name === 'Snowflake') return <Snowflake size={16} strokeWidth={2.2} aria-hidden="true" />;
+  if (name === 'SQL Server') return <Database size={16} strokeWidth={2.1} aria-hidden="true" />;
+  if (name === 'Oracle') return <span className="connector-oracle-wordmark" aria-hidden="true">ORACLE</span>;
+  if (name === 'Cosmos DB') return <Orbit size={16} strokeWidth={2.1} aria-hidden="true" />;
+  return <Server size={16} strokeWidth={2.1} aria-hidden="true" />;
+}
+
 async function readApiResponse(response) {
   try {
     return await response.json();
@@ -62,6 +91,35 @@ const welcomeStarters = [
   { category: 'Policy data', prompt: 'Show coverage codes and written premium by policy', Icon: ChartNoAxesColumnIncreasing },
   { category: 'Incident tickets', prompt: 'List all unassigned incident tickets', Icon: ClipboardList },
   { category: 'Incident tickets', prompt: 'Show incident tickets assigned to me', Icon: CircleAlert },
+  { category: 'Azure', prompt: 'Explore incoming XML files in Azure Data Lake', Icon: FileCode2, comingSoon: true },
+  { category: 'Azure', prompt: 'Review Azure Data Factory Run', Icon: Activity, comingSoon: true },
+  { category: 'Jira board', prompt: 'Create a Jira ticket', Icon: ClipboardPlus, comingSoon: true },
+  { category: 'Jira board', prompt: 'Explore and track the Jira board', Icon: ChartNoAxesColumnIncreasing, comingSoon: true },
+  { category: 'GitHub', prompt: 'Review open pull requests and summarize requested changes', Icon: BookOpenText, comingSoon: true },
+  { category: 'GitHub', prompt: 'Check recent deployments and failed workflow runs', Icon: Activity, comingSoon: true },
+  { category: 'Confluence', prompt: 'Find knowledge base pages related to an incident', Icon: BookOpenText, comingSoon: true },
+  { category: 'Confluence', prompt: 'Review documentation for the latest resolution steps', Icon: FileCode2, comingSoon: true },
+  { category: 'Snowflake', prompt: 'Explore available databases, schemas, and tables', Icon: Database, comingSoon: true },
+  { category: 'Snowflake', prompt: 'Summarize data trends and flag unusual values', Icon: ChartNoAxesColumnIncreasing, comingSoon: true },
+  { category: 'SQL Server', prompt: 'Compare row counts across related tables', Icon: ChartNoAxesColumnIncreasing, comingSoon: true },
+  { category: 'SQL Server', prompt: 'Find missing or inconsistent records', Icon: CircleAlert, comingSoon: true },
+  { category: 'Oracle', prompt: 'Summarize transaction activity by period', Icon: ChartNoAxesColumnIncreasing, comingSoon: true },
+  { category: 'Oracle', prompt: 'Check tables for duplicate or incomplete records', Icon: CircleAlert, comingSoon: true },
+  { category: 'Cosmos DB', prompt: 'Explore containers and summarize document fields', Icon: Orbit, comingSoon: true },
+  { category: 'Cosmos DB', prompt: 'Find documents with missing fields or unusual values', Icon: CircleAlert, comingSoon: true },
+];
+
+const welcomeCategories = [
+  { name: 'Policy data', logo: 'majesco' },
+  { name: 'Incident tickets', logo: 'servicenow' },
+  { name: 'Azure', logo: 'azure' },
+  { name: 'Jira board', logo: 'jira' },
+  { name: 'GitHub', logo: 'github' },
+  { name: 'Confluence', logo: 'confluence' },
+  { name: 'Snowflake', logo: 'snowflake' },
+  { name: 'SQL Server', logo: 'sql-server' },
+  { name: 'Oracle', logo: 'oracle' },
+  { name: 'Cosmos DB', logo: 'cosmos-db' },
 ];
 
 const welcomePlaceholders = [
@@ -78,18 +136,118 @@ const welcomePlaceholders = [
 ];
 
 function WelcomePromptChips({ onSelect }) {
+  const [expandedIntegration, setExpandedIntegration] = useState(null);
+  const roadmapRef = useRef(null);
+  const primaryCategories = welcomeCategories.filter(({ name }) => name === 'Policy data' || name === 'Incident tickets');
+  const upcomingCategories = welcomeCategories.filter(({ name }) => !primaryCategories.some((primary) => primary.name === name));
+  const integrationGroups = [
+    { title: 'Data platforms', names: ['Azure', 'Snowflake', 'SQL Server', 'Oracle', 'Cosmos DB'] },
+    { title: 'Team tools', names: ['Jira board', 'GitHub', 'Confluence'] },
+  ];
+
+  useEffect(() => {
+    if (!expandedIntegration) return undefined;
+    const closeOnOutsideClick = (event) => {
+      if (!roadmapRef.current?.contains(event.target)) {
+        setExpandedIntegration(null);
+      }
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') {
+        setExpandedIntegration(null);
+      }
+    };
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [expandedIntegration]);
+
   return <section className="welcome-starters" aria-label="Suggested questions">
     <div className="welcome-starter-grid">
-      {['Policy data', 'Incident tickets'].map((category) => <div className="welcome-starter-group" key={category}>
-        <h4>{category}</h4>
-        {welcomeStarters.filter((starter) => starter.category === category).map(({ prompt, Icon }) => <button type="button" className="welcome-starter" key={prompt} onClick={() => onSelect(prompt)}>
+      {primaryCategories.map(({ name, logo }) => <div className={`welcome-starter-group group-${logo}`} key={name}>
+        <div className="welcome-starter-heading">
+          <WelcomeCategoryLogo type={logo} />
+          <h4>{name}</h4>
+        </div>
+        {welcomeStarters.filter((starter) => starter.category === name).map(({ prompt, Icon }) => <button type="button" className="welcome-starter" key={prompt} onClick={() => onSelect(prompt)} aria-label={prompt}>
           <Icon size={16} aria-hidden="true" />
           <span><strong>{prompt}</strong></span>
           <ChevronRight size={18} strokeWidth={2.5} aria-hidden="true" />
         </button>)}
       </div>)}
     </div>
+    <div className="welcome-roadmap" ref={roadmapRef}>
+      <div className="welcome-roadmap-heading">
+        <span><span className="welcome-roadmap-title">More integrations</span><span className="welcome-roadmap-description">More data and workflow connections are on the way.</span></span>
+      </div>
+      <div className="welcome-roadmap-content" id="welcome-roadmap-content">
+        {integrationGroups.map(({ title, names }) => <div className="welcome-integration-group" key={title}>
+          <h5 className="welcome-integration-group-heading">{title}</h5>
+          <div className="welcome-integration-grid">
+            {title === 'Data platforms' && <div className="welcome-integration-toggle welcome-integration-connected" aria-label="Databricks connected">
+              <span className="connector-logo connector-databricks"><ConnectorLogo name="Databricks" /></span>
+              <span><strong>Databricks</strong><small className="welcome-integration-connected-status">Connected</small></span>
+            </div>}
+            {title === 'Team tools' && <>
+              <div className="welcome-integration-toggle welcome-integration-connected" aria-label="Jira board connected">
+                <WelcomeCategoryLogo type="jira" />
+                <span><strong>Jira board</strong><small className="welcome-integration-connected-status">Connected</small></span>
+              </div>
+              <div className="welcome-integration-toggle welcome-integration-connected" aria-label="Outlook connected">
+                <span className="connector-logo connector-outlook"><ConnectorLogo name="Outlook" /></span>
+                <span><strong>Outlook</strong><small className="welcome-integration-connected-status">Connected</small></span>
+              </div>
+              <div className="welcome-integration-toggle welcome-integration-coming-soon" aria-label="Teams coming soon">
+                <span className="connector-logo connector-teams"><ConnectorLogo name="Teams" /></span>
+                <span><strong>Teams</strong><small>Coming soon</small></span>
+              </div>
+            </>}
+            {upcomingCategories.filter(({ name }) => names.includes(name) && name !== 'Jira board').map(({ name, logo }) => {
+              const isExpanded = expandedIntegration === name;
+              return <button
+                type="button"
+                className={`welcome-integration-toggle${isExpanded ? ' is-expanded' : ''}`}
+                key={name}
+                onClick={() => setExpandedIntegration(isExpanded ? null : name)}
+                aria-expanded={isExpanded}
+                aria-controls={`upcoming-${logo}`}
+              >
+                <WelcomeCategoryLogo type={logo} />
+                <span><strong>{name}</strong><small>Coming soon</small></span>
+                <ChevronDown size={15} aria-hidden="true" />
+              </button>;
+            })}
+          </div>
+        </div>)}
+        {expandedIntegration && <div className="welcome-integration-details" id={`upcoming-${welcomeCategories.find(({ name }) => name === expandedIntegration)?.logo}`}>
+          <div className="welcome-integration-details-heading">
+            <strong>{expandedIntegration}</strong><span>Planned capabilities</span>
+          </div>
+          <div className="welcome-integration-prompts">
+            {welcomeStarters.filter(({ category }) => category === expandedIntegration).map(({ prompt, Icon }) => <div className="welcome-integration-prompt" key={prompt}>
+              <Icon size={15} aria-hidden="true" /><span>{prompt}</span><small>Coming soon</small>
+            </div>)}
+          </div>
+        </div>}
+      </div>
+    </div>
   </section>;
+}
+
+function WelcomeCategoryLogo({ type }) {
+  if (type === 'majesco') return <span className="welcome-brand-mark majesco-mark" role="img" aria-label="Majesco"><svg viewBox="0 0 96 24" aria-hidden="true"><g fill="none" strokeLinecap="round" strokeWidth="7"><path d="M4 18 16 6" stroke="#83c341"/><path d="m15 18 12-12" stroke="#43bfca"/><path d="m26 18 12-12" stroke="#356eaa"/></g><text x="43" y="17" fill="#30343a" fontFamily="Arial, sans-serif" fontSize="12" fontWeight="500" letterSpacing=".15">majesco</text></svg></span>;
+  if (type === 'servicenow') return <span className="welcome-brand-mark servicenow-mark" role="img" aria-label="ServiceNow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.1 18.1A10.1 10.1 0 1 1 19.9 18" fill="none" stroke="currentColor" strokeWidth="4.2" strokeLinecap="round"/><path d="M4.1 17.9 6.4 20M19.9 17.9 17.6 20" fill="none" stroke="currentColor" strokeWidth="4.2" strokeLinecap="round"/></svg></span>;
+  if (type === 'azure') return <span className="welcome-brand-mark azure-mark" aria-label="Microsoft Azure logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.3 2.8 5.1 18.4h5.2l2.5-4.7 4.8 7.5h3.1L13.3 2.8Z" fill="currentColor"/><path d="M10.4 18.4h8.4l-2.1-3.2h-4.6l-1.7 3.2Z" fill="#50a8e8"/></svg></span>;
+  if (type === 'github') return <span className="welcome-brand-mark github-mark" role="img" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.08c-3.1.68-3.76-1.32-3.76-1.32-.5-1.3-1.24-1.64-1.24-1.64-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.71 2.61 1.22 3.24.93.1-.73.39-1.22.71-1.5-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.22 1.16-3-.12-.29-.5-1.43.11-2.97 0 0 .95-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.1-1.45 3.04-1.15 3.04-1.15.61 1.54.23 2.68.12 2.97.72.78 1.15 1.78 1.15 3.01 0 4.29-2.61 5.23-5.1 5.5.4.35.76 1.03.76 2.08v3.08c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg></span>;
+  if (type === 'confluence') return <span className="welcome-brand-mark confluence-mark" role="img" aria-label="Confluence"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.5" fill="currentColor"/><path fill="#fff" d="M5.5 9.2c1.3-2 2.8-2.5 5.1-1.4l3.1 1.5c1.5.7 2.5.7 3.4-.6l1.5 1.8c-1.4 2-3.1 2.3-5.5 1.2l-3.2-1.5c-1.3-.6-2.2-.6-3 .5L5.5 9.2Z"/><path fill="#fff" d="M18.5 14.8c-1.3 2-2.8 2.5-5.1 1.4l-3.1-1.5c-1.5-.7-2.5-.7-3.4.6l-1.5-1.8c1.4-2 3.1-2.3 5.5-1.2l3.2 1.5c1.3.6 2.2.6 3-.5l1.4 1.5Z"/></svg></span>;
+  if (type === 'snowflake') return <span className="welcome-brand-mark snowflake-mark" role="img" aria-label="Snowflake"><Snowflake size={20} strokeWidth={2.2} aria-hidden="true" /></span>;
+  if (type === 'sql-server') return <span className="welcome-brand-mark sql-server-mark" role="img" aria-label="SQL Server"><Database size={20} strokeWidth={2.1} aria-hidden="true" /></span>;
+  if (type === 'oracle') return <span className="welcome-brand-mark oracle-mark" role="img" aria-label="Oracle"><span>ORACLE</span></span>;
+  if (type === 'cosmos-db') return <span className="welcome-brand-mark cosmos-mark" role="img" aria-label="Cosmos DB"><Orbit size={20} strokeWidth={2.1} aria-hidden="true" /></span>;
+  return <span className="welcome-brand-mark jira-mark" aria-label="Jira logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 21.2 12 12 21.2 2.8 12 12 2.8Z" fill="currentColor"/><path d="m12 7.2 4.8 4.8-4.8 4.8L7.2 12 12 7.2Z" fill="#fff"/><path d="m12 9.8 2.2 2.2-2.2 2.2L9.8 12 12 9.8Z" fill="currentColor"/></svg></span>;
 }
 
 function ActivityStatus({ status }) {
@@ -106,7 +264,6 @@ function ActivityStatus({ status }) {
   return (
     <div className={`activity-status activity-${status}`} role="status" aria-live="polite">
       <span key={messageIndex} className="activity-label">{messages[messageIndex]}</span>
-      <span className="activity-ellipsis" aria-hidden="true"><i /><i /><i /></span>
     </div>
   );
 }
@@ -494,10 +651,10 @@ function QueryResultView({ question, result, responseDurationMs }) {
 }
 
 function FollowupSuggestions({ questions, loading, onSelect }) {
-  if (loading) return <div className="followup-loading" role="status" aria-live="polite"><Sparkles size={14} /><span>Finding useful follow-up questions</span><span className="followup-dots" aria-hidden="true">...</span></div>;
+  if (loading) return <div className="followup-loading" role="status" aria-live="polite"><CircleDashed size={14} /><span>Finding useful follow-up questions</span><span className="followup-dots" aria-hidden="true">...</span></div>;
   if (!questions?.length) return null;
   return <section className="followup-suggestions" aria-label="Suggested follow-up questions">
-    <h3><Sparkles size={14} />Explore this result</h3>
+    <h3>Explore this result</h3>
     <div>{questions.map((question) => <button type="button" key={question} onClick={() => onSelect(question)}>{question}<ArrowUp size={14} aria-hidden="true" /></button>)}</div>
   </section>;
 }
@@ -556,29 +713,6 @@ function formatResultCell(value, columnName, row, currencyColumnIndex) {
 const incidentChatStatuses = ['In Progress', 'Blocked', 'Waiting for Info', 'Completed'];
 const incidentChatAssignees = ['Pratik', 'Sarvesh', 'Madhu', 'Saurabh'];
 
-function ProgressiveSelect({ label, value, options, placeholder, onChange }) {
-  const [open, setOpen] = useState(false);
-  const pickerRef = useRef(null);
-  useEffect(() => {
-    function dismiss(event) {
-      if (!pickerRef.current?.contains(event.target) || event.key === 'Escape') setOpen(false);
-    }
-    document.addEventListener('pointerdown', dismiss);
-    document.addEventListener('keydown', dismiss);
-    return () => {
-      document.removeEventListener('pointerdown', dismiss);
-      document.removeEventListener('keydown', dismiss);
-    };
-  }, []);
-
-  return <label className="incident-chat-picker-label"><span>{label}</span><div className="incident-chat-picker" ref={pickerRef}>
-    <button type="button" className={`incident-chat-picker-trigger${open ? ' is-open' : ''}`} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
-      <span className={value ? '' : 'is-placeholder'}>{value || placeholder}</span><ChevronDown size={15} />
-    </button>
-    {open && <div className="incident-chat-picker-menu" role="listbox" aria-label={label}>{options.map((option) => <button type="button" role="option" aria-selected={value === option} className={value === option ? 'is-selected' : ''} key={option} onClick={() => { onChange(option); setOpen(false); }}><span>{option === 'Waiting for Info' ? 'Request more access' : option}</span>{value === option && <Check size={15} />}</button>)}</div>}
-  </div></label>;
-}
-
 function IncidentActionFeedback({ feedback }) {
   if (!feedback) return null;
   const Icon = feedback.icon === 'blocked' ? CircleAlert
@@ -625,19 +759,20 @@ function ChatTicketDetailsModal({ ticket, onClose }) {
       <div className="ticket-detail-section"><h3>Related policies <span>{policies.length}</span></h3>
         {policies.length ? <div className="ticket-policy-list">{policies.map((policy) => <div className="ticket-policy-item" key={`${ticket.ticket_id}-${policy.policy_number}`}><strong>{policy.policy_number}</strong><span className={`ticket-status status-${String(policy.policy_status || 'Unknown').toLowerCase().replaceAll(' ', '-')}`}>{policy.policy_status || 'Unknown'}</span></div>)}</div> : <p className="ticket-detail-muted">No policy is linked to this incident.</p>}
       </div>
-      <div className="ticket-detail-grid"><div><span>Assigned to</span><strong>{ticket.assigned_to || 'Unassigned'}</strong></div><div><span>Created on</span><strong>{formatTicketDetailDate(ticket.created_at)}</strong></div><div><span>Last updated</span><strong>{formatTicketDetailDate(ticket.last_updated)}</strong></div>{ticket.acknowledged_at && <div><span>Acknowledged on</span><strong>{formatTicketDetailDate(ticket.acknowledged_at)}</strong></div>}</div>
+      <div className="ticket-detail-grid">{ticket.requester_full_name && <div><span>Reported by</span><strong>{ticket.requester_full_name}</strong></div>}{ticket.priority && <div><span>Priority</span><strong>{ticket.priority}</strong></div>}<div><span>Assigned to</span><strong>{ticket.assigned_to || 'Unassigned'}</strong></div><div><span>Created on</span><strong>{formatTicketDetailDate(ticket.created_at)}</strong></div><div><span>Last updated</span><strong>{formatTicketDetailDate(ticket.last_updated)}</strong></div>{ticket.acknowledged_at && <div><span>Acknowledged on</span><strong>{formatTicketDetailDate(ticket.acknowledged_at)}</strong></div>}</div>
       <div className="ticket-detail-footer"><button className="dashboard-modal-secondary" type="button" onClick={onClose}>Close</button></div>
     </section>
   </div>;
 }
 
-function IncidentConversationResult({ result, currentUser, onAction }) {
+function IncidentConversationResult({ result, currentUser, onAction, onCreate }) {
   const [editors, setEditors] = useState({});
   const [fieldSelections, setFieldSelections] = useState({});
   const [selectedTicket, setSelectedTicket] = useState(null);
   if (!result) return null;
   if (result.kind === 'clarification') return null;
   if (result.kind === 'action_complete') return <><IncidentActionFeedback feedback={{ tone: 'green', icon: 'completed', title: result.message || 'Ticket updated successfully.', detail: result.ticket && `${result.ticket.ticket_id} · ${result.ticket.ticket_status} · ${result.ticket.assigned_to || 'Unassigned'}` }} />{result.resolution_guidance_pending && <div className="incident-chat-guide-loading"><CircleDashed size={14} /> Preparing an investigation reference…</div>}<IncidentResolutionGuide guide={result.resolution_guidance} error={result.resolution_guidance_error} /></>;
+  if (result.kind === 'ticket_creation_form') return <section className="incident-chat-result incident-chat-create-result"><IncidentTicketForm currentUser={currentUser} submitLabel="Create ticket" onSubmit={onCreate} /></section>;
 
   function ticketCard(ticket) {
     const canManage = currentUser === 'Admin' || ticket.assigned_to === currentUser;
@@ -732,17 +867,13 @@ function Sidebar({ chats, activeChatId, setActiveChatId, onNewChat, mobileOpen, 
           <SquarePen size={23} strokeWidth={2} />
           <span>New chat</span>
         </button>
+        <button className={`side-action${currentPage === 'agent' || currentPage === 'incident-agent' ? ' side-action-selected' : ''}`} onClick={() => setCurrentPage('agent')} aria-current={currentPage === 'agent' || currentPage === 'incident-agent' ? 'page' : undefined} title="Open Agent Workspace">
+          <Bot size={18} strokeWidth={1.8} />
+          <span>Agent Workspace</span>
+        </button>
         <button className={`side-action${currentPage === 'incidents' ? ' side-action-selected' : ''}`} onClick={() => setCurrentPage('incidents')} aria-current={currentPage === 'incidents' ? 'page' : undefined} title="View incident tickets and activity">
           <ClipboardList size={18} strokeWidth={1.8} />
           <span>Incident Management</span>
-        </button>
-        <button className={`side-action${currentPage === 'policies' ? ' side-action-selected' : ''}`} onClick={() => setCurrentPage('policies')} aria-current={currentPage === 'policies' ? 'page' : undefined} title="View policy insights">
-          <ChartNoAxesColumnIncreasing size={18} strokeWidth={1.8} />
-          <span>Policy Dashboard</span>
-        </button>
-        <button className={`side-action${currentPage === 'guide' ? ' side-action-selected' : ''}`} onClick={() => setCurrentPage('guide')} title="POC walkthrough, current capabilities, and architecture" aria-current={currentPage === 'guide' ? 'page' : undefined}>
-          <BookOpenText size={18} strokeWidth={1.8} />
-          <span>How this works</span>
         </button>
       </nav>
 
@@ -771,9 +902,76 @@ function Sidebar({ chats, activeChatId, setActiveChatId, onNewChat, mobileOpen, 
   );
 }
 
-function Composer({ value, setValue, onSend, placeholder, compact = false }) {
+function Composer({ value, setValue, onSend, onStop, isProcessing = false, placeholder, compact = false }) {
   const textareaRef = useRef(null);
+  const modelPickerRef = useRef(null);
+  const attachmentPickerRef = useRef(null);
+  const attachmentTriggerRef = useRef(null);
+  const attachmentMenuRef = useRef(null);
+  const [modelMenuOpen, setModelMenuOpen] = useState(false);
+  const [attachmentMenuOpen, setAttachmentMenuOpen] = useState(false);
+  const [attachmentMenuPosition, setAttachmentMenuPosition] = useState(null);
   const canSend = value.trim().length > 0;
+
+  useEffect(() => {
+    if (!modelMenuOpen && !attachmentMenuOpen) return undefined;
+    const closeOnOutsideClick = (event) => {
+      if (modelPickerRef.current?.contains(event.target)) {
+        setAttachmentMenuOpen(false);
+        return;
+      }
+      if (attachmentPickerRef.current?.contains(event.target)) {
+        setModelMenuOpen(false);
+        return;
+      }
+      if (attachmentMenuRef.current?.contains(event.target)) {
+        setModelMenuOpen(false);
+        return;
+      }
+      setModelMenuOpen(false);
+      setAttachmentMenuOpen(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') {
+        setModelMenuOpen(false);
+        setAttachmentMenuOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [modelMenuOpen, attachmentMenuOpen]);
+
+  useLayoutEffect(() => {
+    if (!attachmentMenuOpen) {
+      setAttachmentMenuPosition(null);
+      return undefined;
+    }
+    const placeAttachmentMenu = () => {
+      const trigger = attachmentTriggerRef.current;
+      if (!trigger) return;
+      const bounds = trigger.getBoundingClientRect();
+      const menuHeight = attachmentMenuRef.current?.getBoundingClientRect().height || 72;
+      const sideGap = 12;
+      const width = Math.min(340, window.innerWidth - sideGap * 2);
+      const left = Math.min(Math.max(sideGap, bounds.left), window.innerWidth - width - sideGap);
+      const below = bounds.bottom + 8;
+      const top = below + menuHeight <= window.innerHeight - sideGap
+        ? below
+        : Math.max(sideGap, bounds.top - menuHeight - 8);
+      setAttachmentMenuPosition({ position: 'fixed', top, left, width });
+    };
+    placeAttachmentMenu();
+    window.addEventListener('resize', placeAttachmentMenu);
+    window.addEventListener('scroll', placeAttachmentMenu, true);
+    return () => {
+      window.removeEventListener('resize', placeAttachmentMenu);
+      window.removeEventListener('scroll', placeAttachmentMenu, true);
+    };
+  }, [attachmentMenuOpen]);
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -786,11 +984,32 @@ function Composer({ value, setValue, onSend, placeholder, compact = false }) {
 
   function submit(event) {
     event.preventDefault();
-    if (canSend) onSend();
+    if (canSend && !isProcessing) onSend();
   }
 
   return (
     <form className={`composer${compact ? ' composer-compact' : ''}`} onSubmit={submit}>
+      <div className="composer-attachment-picker" ref={attachmentPickerRef}>
+        <button
+          className="composer-attachment-trigger"
+          ref={attachmentTriggerRef}
+          type="button"
+          onClick={() => setAttachmentMenuOpen((open) => !open)}
+          aria-expanded={attachmentMenuOpen}
+          aria-haspopup="dialog"
+          aria-label="Attachments. Photo and file uploads coming soon."
+          title="Attachments coming soon"
+        >
+          <Plus size={19} strokeWidth={2} aria-hidden="true" />
+        </button>
+        {attachmentMenuOpen && createPortal(<div className="composer-attachment-menu" ref={attachmentMenuRef} style={attachmentMenuPosition || undefined} role="dialog" aria-label="Attachments">
+          <button className="composer-attachment-option" type="button" disabled aria-disabled="true">
+            <Paperclip size={17} aria-hidden="true" />
+            <span><strong>Add photos &amp; files</strong><small>Upload from computer</small></span>
+            <em>Coming soon</em>
+          </button>
+        </div>, document.body)}
+      </div>
       <textarea
         ref={textareaRef}
         rows={1}
@@ -799,15 +1018,54 @@ function Composer({ value, setValue, onSend, placeholder, compact = false }) {
         onKeyDown={(event) => {
           if (event.key === 'Enter' && !event.shiftKey) {
             event.preventDefault();
-            if (canSend) onSend();
+            if (canSend && !isProcessing) onSend();
           }
         }}
         placeholder={placeholder}
         aria-label="Message"
       />
-      <button type="submit" className={`send-button${canSend ? ' send-active' : ''}`} aria-label="Send question" disabled={!canSend}>
-        <ArrowUp size={19} strokeWidth={2.4} />
-      </button>
+      <div className="composer-model-picker" ref={modelPickerRef}>
+        <button
+          className="composer-model-trigger"
+          type="button"
+          onClick={() => {
+            setModelMenuOpen((open) => !open);
+          }}
+          aria-expanded={modelMenuOpen}
+          aria-haspopup="listbox"
+          aria-label="Model selection. DeepSeek is active."
+        >
+          <span>DeepSeek</span>
+          <ChevronDown className={modelMenuOpen ? 'is-open' : ''} size={15} aria-hidden="true" />
+        </button>
+        {modelMenuOpen && <div className="composer-model-menu" role="listbox" aria-label="Available AI models">
+          <div className="composer-model-option is-current" role="option" aria-selected="true">
+            <span className="composer-model-option-main"><span><strong>DeepSeek</strong><small>Connected</small></span></span>
+            <span className="composer-model-status"><Check size={13} /> Active</span>
+          </div>
+          <div className="composer-model-option is-unavailable" aria-disabled="true">
+            <span className="composer-model-option-main"><span><strong>OpenAI GPT-6.1 Sol</strong><small>OpenAI</small></span></span>
+            <span className="composer-model-status">Coming soon</span>
+          </div>
+          <div className="composer-model-option is-unavailable" aria-disabled="true">
+            <span className="composer-model-option-main"><span><strong>Claude Sonnet 5</strong><small>Anthropic</small></span></span>
+            <span className="composer-model-status">Coming soon</span>
+          </div>
+          <div className="composer-model-option is-unavailable" aria-disabled="true">
+            <span className="composer-model-option-main"><span><strong>Gemini 4 Argon</strong><small>Google</small></span></span>
+            <span className="composer-model-status">Coming soon</span>
+          </div>
+        </div>}
+      </div>
+      {isProcessing ? (
+        <button type="button" className="send-button send-stop" onClick={onStop} aria-label="Stop response" title="Stop response">
+          <Square size={13} fill="currentColor" strokeWidth={1.8} />
+        </button>
+      ) : (
+        <button type="submit" className={`send-button${canSend ? ' send-active' : ''}`} aria-label="Send question" disabled={!canSend}>
+          <ArrowUp size={19} strokeWidth={2.4} />
+        </button>
+      )}
     </form>
   );
 }
@@ -825,7 +1083,24 @@ function App() {
   const [accessError, setAccessError] = useState('');
   const [checkingSession, setCheckingSession] = useState(true);
   const messagesEndRef = useRef(null);
+  const activeRequestsRef = useRef(new Map());
   const activeChat = chats.find((chat) => chat.id === activeChatId);
+  const chatIsProcessing = Boolean(activeChat?.messages.some((message) => message.role === 'assistant' && ['generating', 'running'].includes(message.status)));
+
+  function stopActiveRequest() {
+    if (!activeChat) return;
+    const pending = activeChat.messages.filter((message) => message.role === 'assistant' && ['generating', 'running'].includes(message.status));
+    pending.forEach((message) => {
+      activeRequestsRef.current.get(message.id)?.abort();
+      activeRequestsRef.current.delete(message.id);
+      updateMessage(activeChat.id, message.id, {
+        status: 'cancelled',
+        content: 'Request stopped.',
+        followupsLoading: false,
+        responseDurationMs: Date.now() - (message.startedAt || message.queryStartedAt || Date.now()),
+      });
+    });
+  }
 
   useEffect(() => {
     let active = true;
@@ -977,10 +1252,12 @@ function App() {
 
   async function sendMessage(value = draft) {
     const content = value.trim();
-    if (!content) return;
+    if (!content || chatIsProcessing) return;
     const id = activeChatId ?? crypto.randomUUID();
     const userMessage = { id: crypto.randomUUID(), role: 'user', content };
     const assistantId = crypto.randomUUID();
+    const requestController = new AbortController();
+    activeRequestsRef.current.set(assistantId, requestController);
     const assistantMessage = { id: assistantId, role: 'assistant', question: content, content: '', status: 'generating', startedAt: Date.now() };
 
     setChats((current) => {
@@ -999,6 +1276,7 @@ function App() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'chat', current_user: currentUser, message: content }),
+        signal: requestController.signal,
       });
       const incidentPayload = await readApiResponse(intentResponse);
       if (!intentResponse.ok && incidentPayload.kind !== 'not_incident') {
@@ -1027,6 +1305,7 @@ function App() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'generate', question: content }),
+        signal: requestController.signal,
       });
       const payload = await readApiResponse(response);
       if (!response.ok) {
@@ -1042,11 +1321,58 @@ function App() {
         requestId: payload.request_id,
       });
     } catch (error) {
+      if (error.name === 'AbortError') {
+        updateMessage(id, assistantId, { content: 'Request stopped.', status: 'cancelled', responseDurationMs: Date.now() - assistantMessage.startedAt });
+        return;
+      }
       updateMessage(id, assistantId, {
         content: error.message || 'Could not reach the assistant service. Start the backend and try again.',
         status: 'error',
         responseDurationMs: Date.now() - assistantMessage.startedAt,
       });
+    } finally {
+      activeRequestsRef.current.delete(assistantId);
+    }
+  }
+
+  async function createIncidentFromChat(chatId, formMessage, values) {
+    const startedAt = Date.now();
+    const actionId = crypto.randomUUID();
+    const issueTitle = values.issue_summary;
+    setChats((current) => current.map((chat) => chat.id !== chatId ? chat : {
+      ...chat,
+      messages: [...chat.messages,
+        { id: crypto.randomUUID(), role: 'user', content: `Create incident ticket: ${issueTitle}` },
+        { id: actionId, role: 'assistant', content: `Creating the ticket and assigning it to ${values.assigned_to}…`, status: 'incident_updating', startedAt },
+      ],
+    }));
+    try {
+      const response = await fetch('/api/incidents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'create_ticket', current_user: currentUser, ...values }),
+      });
+      const payload = await readApiResponse(response);
+      if (!response.ok) throw new Error(payload.error || 'The incident ticket could not be created.');
+      invalidateIncidentSnapshotCache();
+      updateMessage(chatId, formMessage.id, { content: 'Ticket details submitted.', incidentResult: null });
+      updateMessage(chatId, actionId, {
+        content: '', status: 'completed', responseDurationMs: Date.now() - startedAt,
+        incidentResult: {
+          kind: 'action_complete', message: payload.message, ticket: payload.ticket,
+          resolution_guidance_pending: payload.resolution_guidance_pending,
+        },
+      });
+      if (payload.resolution_guidance_pending && payload.ticket?.ticket_id) {
+        void loadChatIncidentGuidance(chatId, actionId, payload.ticket.ticket_id);
+      }
+      return true;
+    } catch (error) {
+      updateMessage(chatId, actionId, {
+        content: 'Ticket creation could not be completed. See the form for details.',
+        status: 'error', responseDurationMs: Date.now() - startedAt,
+      });
+      throw error;
     }
   }
 
@@ -1080,7 +1406,7 @@ function App() {
       if (!response.ok) throw new Error(payload.error || 'The ticket could not be updated.');
       if (payload.kind === 'action_complete') invalidateIncidentSnapshotCache();
       const status = payload.ticket?.ticket_status || (operation === 'decline' ? 'Declined' : 'Updated');
-      const tone = status === 'Blocked' || status === 'Declined' ? 'red' : status === 'Completed' ? 'green' : status === 'Waiting for Info' ? 'purple' : 'blue';
+      const tone = status === 'Blocked' || status === 'Declined' ? 'red' : status === 'Completed' ? 'completed' : status === 'Waiting for Info' ? 'purple' : 'blue';
       const icon = status === 'Blocked' || status === 'Declined' ? 'blocked' : status === 'Completed' ? 'completed' : 'party';
       const outcome = operation === 'set_status' ? `${ticketId} updated successfully — ${status === 'Waiting for Info' ? 'Request more access' : status}.`
         : operation === 'decline' ? `${ticketId} was declined.`
@@ -1115,12 +1441,15 @@ function App() {
 
   async function executeQuery(chatId, message) {
     const startedAt = Date.now();
+    const requestController = new AbortController();
+    activeRequestsRef.current.set(message.id, requestController);
     updateMessage(chatId, message.id, { status: 'running', content: '', queryStartedAt: startedAt });
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'execute', sql: message.sql }),
+        signal: requestController.signal,
       });
       const payload = await readApiResponse(response);
       if (!response.ok) throw new Error(payload.error || 'Databricks query failed.');
@@ -1145,7 +1474,13 @@ function App() {
         updateMessage(chatId, message.id, { followupsLoading: false });
       }
     } catch (error) {
+      if (error.name === 'AbortError') {
+        updateMessage(chatId, message.id, { status: 'cancelled', content: 'Query request stopped.', responseDurationMs: Date.now() - startedAt });
+        return;
+      }
       updateMessage(chatId, message.id, { status: 'error', content: error.message || 'Databricks could not complete the query.', responseDurationMs: Date.now() - startedAt });
+    } finally {
+      activeRequestsRef.current.delete(message.id);
     }
   }
 
@@ -1207,14 +1542,18 @@ function App() {
         </button>
         {currentPage === 'guide' ? (
           <>
-            <div className="chat-account-menu"><UserAccountMenu currentUser={currentUser} onLogin={loginIncidentAccount} onLogout={logoutIncidentAccount} /></div>
+            <div className="chat-account-menu"><UserAccountMenu currentUser={currentUser} onLogin={loginIncidentAccount} onLogout={logoutIncidentAccount} onOpenHowItWorks={() => setCurrentPage('guide')} onOpenPolicyDashboard={() => setCurrentPage('policies')} /></div>
             <HowItWorksPage onUsePrompt={openPromptInChat} onNavigate={(page) => { setCurrentPage(page); setMobileSidebarOpen(false); }} />
           </>
+        ) : currentPage === 'agent' ? (
+          <AgentCatalog currentUser={currentUser} onLogin={loginIncidentAccount} onLogout={logoutIncidentAccount} onOpenIncident={() => setCurrentPage('incident-agent')} onOpenHowItWorks={() => setCurrentPage('guide')} onOpenPolicyDashboard={() => setCurrentPage('policies')} />
+        ) : currentPage === 'incident-agent' ? (
+          <AgentWorkspace currentUser={currentUser} onLogin={loginIncidentAccount} onLogout={logoutIncidentAccount} onBack={() => setCurrentPage('agent')} onOpenHowItWorks={() => setCurrentPage('guide')} onOpenPolicyDashboard={() => setCurrentPage('policies')} />
         ) : currentPage !== 'chat' ? (
-          <DashboardPage page={currentPage} currentUser={currentUser} onLogin={loginIncidentAccount} onLogout={logoutIncidentAccount} />
+          <DashboardPage page={currentPage} currentUser={currentUser} onLogin={loginIncidentAccount} onLogout={logoutIncidentAccount} onOpenHowItWorks={() => setCurrentPage('guide')} onOpenPolicyDashboard={() => setCurrentPage('policies')} />
         ) : !activeChat ? (
           <>
-          <div className="chat-account-menu"><UserAccountMenu currentUser={currentUser} onLogin={loginIncidentAccount} onLogout={logoutIncidentAccount} /></div>
+          <div className="chat-account-menu"><UserAccountMenu currentUser={currentUser} onLogin={loginIncidentAccount} onLogout={logoutIncidentAccount} onOpenHowItWorks={() => setCurrentPage('guide')} onOpenPolicyDashboard={() => setCurrentPage('policies')} /></div>
           <section className="welcome-view">
             <div className="welcome-content">
               <h2 key={`${currentUser || 'guest'}-${welcomePrompt.heading}`}>
@@ -1236,20 +1575,20 @@ function App() {
           </>
         ) : (
           <>
-          <div className="chat-account-menu"><UserAccountMenu currentUser={currentUser} onLogin={loginIncidentAccount} onLogout={logoutIncidentAccount} /></div>
+          <div className="chat-account-menu"><UserAccountMenu currentUser={currentUser} onLogin={loginIncidentAccount} onLogout={logoutIncidentAccount} onOpenHowItWorks={() => setCurrentPage('guide')} onOpenPolicyDashboard={() => setCurrentPage('policies')} /></div>
           <section className="conversation-view">
             <div className="conversation-scroll">
               <div className="message-list">
                 {activeChat.messages.map((message) => (
                   <article className={`message-row message-${message.role}`} key={message.id}>
-                    {message.role === 'assistant' && <span className="assistant-avatar"><Sparkles size={14} /></span>}
+                    {message.role === 'assistant' && (['generating', 'running', 'incident_updating'].includes(message.status) || message.incidentBusyTicket) && <span className="assistant-thinking-mark" aria-hidden="true"><i /><i /><i /></span>}
                     <div className="message-content">
                       <div>{message.content}</div>
                       {message.status === 'generating' && <div className="activity-progress-row"><ActivityStatus status="generating" /><ElapsedTimer startedAt={message.startedAt || Date.now()} /></div>}
                       {message.status === 'incident_updating' && <IncidentUpdatingStatus startedAt={message.startedAt || Date.now()} />}
                       {message.incidentResult && <ResponseTime durationMs={message.responseDurationMs} />}
                       {message.incidentFeedback && <><ResponseTime durationMs={message.responseDurationMs} /><IncidentActionFeedback feedback={message.incidentFeedback} />{message.incidentFeedback.resolutionGuideLoading && <div className="incident-chat-guide-loading"><CircleDashed size={14} /> Preparing an investigation reference…</div>}<IncidentResolutionGuide guide={message.incidentFeedback.resolutionGuide} error={message.incidentFeedback.resolutionGuideError} /></>}
-                      {message.incidentResult && <IncidentConversationResult result={message.incidentResult} currentUser={currentUser} onAction={(ticket, operation, extra) => mutateIncidentFromChat(activeChat.id, message, ticket, operation, extra)} />}
+                      {message.incidentResult && <IncidentConversationResult result={message.incidentResult} currentUser={currentUser} onCreate={(values) => createIncidentFromChat(activeChat.id, message, values)} onAction={(ticket, operation, extra) => mutateIncidentFromChat(activeChat.id, message, ticket, operation, extra)} />}
                       {message.incidentBusyTicket && <ActivityStatus status="running" />}
                       {message.sql && (
                         <section className="sql-review" aria-label="Generated SQL review">
@@ -1282,7 +1621,7 @@ function App() {
               </div>
             </div>
             <div className="conversation-composer-area">
-              <Composer value={draft} setValue={setDraft} onSend={() => sendMessage()} placeholder="Message..." compact />
+              <Composer value={draft} setValue={setDraft} onSend={() => sendMessage()} onStop={stopActiveRequest} isProcessing={chatIsProcessing} placeholder="Message..." compact />
             </div>
           </section>
           </>
